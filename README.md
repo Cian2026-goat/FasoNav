@@ -55,6 +55,14 @@ _Filled in as benchmarks are run. See [docs/benchmark](docs/benchmark/README.md)
 | Package size (Ouagadougou ↔ Bobo-Dioulasso) | _TBD_ |
 | Works with zero network | _TBD_ |
 
+## Screenshots
+
+| Permission | Offline: GPS works, no map | Live position (Day 1) |
+|---|---|---|
+| <img src="docs/screenshots/day1/01-permission-dialog.jpg" width="220"> | <img src="docs/screenshots/day1/02-offline-gps-without-map.jpg" width="220"> | <img src="docs/screenshots/day1/06-final-fused-location.jpg" width="220"> |
+
+More in [docs/screenshots](docs/screenshots/README.md).
+
 ## Architecture
 
 ```
