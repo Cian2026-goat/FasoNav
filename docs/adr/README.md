@@ -13,3 +13,4 @@ Modèle : [0000-template.md](0000-template.md).
 | [0005](0005-android-natif-kotlin.md) | Android natif (Kotlin + Compose) plutôt que PWA ou Flutter | Proposé |
 | [0006](0006-paquets-signes-ed25519.md) | Paquets signés (Ed25519) avec checksum | Proposé |
 | [0007](0007-signalements-store-and-forward.md) | Signalements en store-and-forward, anonymisés | Proposé |
+| [0008](0008-localisation-fusionnee-avec-repli.md) | Localisation fusionnée (Google) avec repli sur les fournisseurs Android | Proposé |
