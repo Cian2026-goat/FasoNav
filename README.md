@@ -49,11 +49,14 @@ Thresholds are documented hypotheses, to be validated by field benchmarks
 _Filled in as benchmarks are run. See [docs/benchmark](docs/benchmark/README.md)._
 
 | Metric | Result |
+| Metric | Result |
 |---|---|
-| Local route computation time | _TBD_ |
+| Road graph, Ouagadougou sector (about 10 x 9 km) | 12,085 junctions, 18,511 edges, 1,664 km |
+| Graph size (gzipped JSON) | 0.39 MB |
+| Connectivity | 99.6 % of road length in one connected component |
+| Local route computation time | _TBD (to measure on device)_ |
 | Recalculation after a detour | _TBD_ |
-| Package size (Ouagadougou ↔ Bobo-Dioulasso) | _TBD_ |
-| Works with zero network | _TBD_ |
+| Works with zero network | _TBD (route computation tested, map tiles still online)_ |
 
 ## Screenshots
 
