@@ -1,6 +1,5 @@
 # ADR 0003 : Moteur de routage existant plutôt que moteur maison
-
-- **Statut :** Proposé
+- **Statut :** Remplacé par ADR 0009
 - **Date :** 2026-12-19
 - **Exigences liées :** EF-06, EF-07, EF-08, EN-01
 
