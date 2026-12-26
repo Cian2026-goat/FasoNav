@@ -4,19 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fasonav-pipeline"
-version = "0.1.0"
-description = "FasoNav pipeline: signed road packages and data-freshness logic"
+version = "0.2.0"
+description = "FasoNav pipeline: OSM road graphs, signed packages and data-freshness logic"
 requires-python = ">=3.10"
 dependencies = ["cryptography>=42"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+pbf = ["osmium>=3.7"]
+
+[project.scripts]
+fasonav = "fasonav_pipeline.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100

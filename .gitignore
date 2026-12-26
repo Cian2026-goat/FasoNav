@@ -43,3 +43,6 @@ data/*.osm.pbf
 data/*.pbf
 data/packages/
 *.fnpkg
+
+data/graphs/
+route.geojson
