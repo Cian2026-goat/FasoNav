@@ -25,3 +25,17 @@ et à l'affichage de la source et de l'âge de la position.
 - Nom de fichier : `dayN-` ou numéro d'ordre, puis une description courte en anglais.
 - Format JPEG, environ 50 à 125 Ko par image : pas de fichiers lourds dans Git.
 - Pas de données personnelles visibles (photo de profil, notifications, compte).
+
+## Jour 2 : itinéraire calculé sur le téléphone
+
+Pixel 6 Pro, version de développement. Latitude et longitude masquées.
+
+| Fichier | Ce qu'elle montre |
+|---|---|
+| `day2/01-route-3.75km-calculated-on-device.jpg` | 3,75 km, 8 min, calculé en 20 ms |
+| `day2/02-route-5.67km-calculated-on-device.jpg` | 5,67 km, 9 min, calculé en 37,6 ms |
+| `day2/03-region-selected-pouytenga.jpg` | La zone « pouytenga » est choisie seule selon la position |
+| `day2/04-offline-start-graph-loaded.jpg` | Démarrage sans réseau : graphe chargé en 993 ms |
+| `day2/05-offline-route-0.06km.jpg`, `06-...0.24km.jpg` | Itinéraires courts calculés sans réseau (4 à 5 ms) |
+
+Limite : le fond de carte provient du cache de MapLibre et pas encore d'un téléchargement hors-ligne.

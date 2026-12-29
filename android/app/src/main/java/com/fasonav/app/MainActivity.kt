@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.fasonav.app.routing.GraphBounds
+import com.fasonav.app.routing.GraphCatalog
+import com.fasonav.app.routing.RoadGraph
+import com.fasonav.app.routing.Router
 import com.fasonav.app.ui.theme.FasoNavTheme
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -49,17 +54,30 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
 import java.util.Locale
 
 // Day 1 uses an online style. Offline tiles come with the signed packages (see docs/adr).
@@ -70,6 +88,18 @@ private val OUAGADOUGOU = LatLng(12.3714, -1.5197)
 
 // A fix older than this is shown as "stale" instead of being presented as live.
 private const val STALE_AFTER_S = 30L
+
+// Offline road graphs bundled as assets for now (later: downloaded signed packages).
+// Every file named *.graph.json.gz in app/src/main/assets is a selectable area.
+private const val GRAPH_SUFFIX = ".graph.json.gz"
+
+// A point farther than this from the road network is outside the covered area.
+private const val MAX_SNAP_M = 500.0
+
+private const val ROUTE_SOURCE = "route-source"
+private const val ROUTE_LAYER = "route-layer"
+private const val DEST_SOURCE = "dest-source"
+private const val DEST_LAYER = "dest-layer"
 
 // Window used to compare fixes coming from different providers.
 private const val FIX_WINDOW_MS = 30_000L
@@ -118,7 +148,7 @@ class MainActivity : ComponentActivity() {
 
 private fun hasFineLocation(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+        PackageManager.PERMISSION_GRANTED
 
 /** Age of a fix in milliseconds, based on the monotonic clock (immune to date changes). */
 private fun fixAgeMs(location: Location): Long =
@@ -164,6 +194,86 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
     var centered by remember { mutableStateOf(false) }
     var nowTick by remember { mutableStateOf(0L) }
 
+    var router by remember { mutableStateOf<Router?>(null) }
+    var graphInfo by remember { mutableStateOf("Recherche des zones hors-ligne…") }
+    var catalog by remember { mutableStateOf<List<Pair<String, GraphBounds>>>(emptyList()) }
+    var activeGraph by remember { mutableStateOf<String?>(null) }
+    var destination by remember { mutableStateOf<LatLng?>(null) }
+    var routeInfo by remember { mutableStateOf<String?>(null) }
+    var routeError by remember { mutableStateOf<String?>(null) }
+
+    fun clearRoute() {
+        destination = null
+        routeInfo = null
+        routeError = null
+        style?.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)
+            ?.setGeoJson(FeatureCollection.fromFeatures(ArrayList<Feature>()))
+        style?.getSourceAs<GeoJsonSource>(DEST_SOURCE)
+            ?.setGeoJson(FeatureCollection.fromFeatures(ArrayList<Feature>()))
+    }
+
+    // Offline route from the current position to the tapped point.
+    fun computeRoute(dest: LatLng) {
+        val r = router
+        val l = location
+        val s = style
+        destination = dest
+        routeInfo = null
+        routeError = null
+        s?.getSourceAs<GeoJsonSource>(DEST_SOURCE)
+            ?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(dest.longitude, dest.latitude)))
+        s?.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)
+            ?.setGeoJson(FeatureCollection.fromFeatures(ArrayList<Feature>()))
+        if (r == null) {
+            routeError = "Aucune zone hors-ligne chargée pour votre position."
+            return
+        }
+        if (l == null) {
+            routeError = "Position inconnue : attendez le signal GPS."
+            return
+        }
+        val from = r.nearestNode(l.latitude, l.longitude)
+        val to = r.nearestNode(dest.latitude, dest.longitude)
+        if (from.distanceM > MAX_SNAP_M) {
+            routeError = "Vous êtes hors de la zone couverte (${from.distanceM.toInt()} m du réseau routier)."
+            return
+        }
+        if (to.distanceM > MAX_SNAP_M) {
+            routeError = "Destination hors de la zone couverte (${to.distanceM.toInt()} m du réseau routier)."
+            return
+        }
+        val t0 = SystemClock.elapsedRealtimeNanos()
+        val result = r.route(from.node, to.node)
+        val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000.0
+        if (result == null) {
+            routeError = "Aucun itinéraire : ces deux points ne sont pas reliés dans les données."
+            return
+        }
+        val points = ArrayList<Point>()
+        val bounds = ArrayList<LatLng>()
+        for (i in result.geometry.indices step 2) {
+            points.add(Point.fromLngLat(result.geometry[i + 1], result.geometry[i]))
+            bounds.add(LatLng(result.geometry[i], result.geometry[i + 1]))
+        }
+        if (points.size >= 2) {
+            s?.getSourceAs<GeoJsonSource>(ROUTE_SOURCE)
+                ?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(points)))
+            map?.let { m ->
+                if (m.locationComponent.isLocationComponentActivated) {
+                    m.locationComponent.cameraMode = CameraMode.NONE
+                }
+                m.animateCamera(
+                    CameraUpdateFactory.newLatLngBounds(
+                        LatLngBounds.Builder().includes(bounds).build(), 120
+                    )
+                )
+            }
+        }
+        routeInfo = "Itinéraire : %.2f km · %.0f min · calculé hors-ligne en %.1f ms".format(
+            Locale.US, result.distanceM / 1000, result.durationS / 60, ms
+        )
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
@@ -190,6 +300,103 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
         }
     }
 
+    // Read only the bounding box of each bundled graph. When nothing usable is found, the
+    // message says exactly which files the app contains and why each one was rejected.
+    LaunchedEffect(Unit) {
+        val scan = withContext(Dispatchers.IO) {
+            val all = ctx.assets.list("")?.toList().orEmpty()
+            val errors = ArrayList<String>()
+            val found = all.filter { it.endsWith(GRAPH_SUFFIX) || it.endsWith(".graph.json") }
+                .mapNotNull { name ->
+                    try {
+                        val bounds = ctx.assets.open(name).use { GraphCatalog.peekBounds(it) }
+                        if (bounds == null) errors.add("$name : pas de zone (bbox) dans le fichier")
+                        bounds?.let { name to it }
+                    } catch (e: Exception) {
+                        errors.add("$name : ${e.javaClass.simpleName} ${e.message}")
+                        null
+                    }
+                }
+            Triple(found, all, errors)
+        }
+        catalog = scan.first
+        graphInfo = if (catalog.isEmpty()) {
+            "Aucun graphe hors-ligne reconnu. Fichiers dans l'application : " +
+                (scan.second.joinToString().ifEmpty { "aucun" }) +
+                (if (scan.third.isEmpty()) "" else ". Problèmes : ${scan.third.joinToString("; ")}")
+        } else {
+            "En attente de la position pour choisir la zone hors-ligne…"
+        }
+    }
+
+    // Load the graph that covers the current position (re-evaluated when moving about 2 km).
+    val cell = location?.let { Pair((it.latitude * 50).toInt(), (it.longitude * 50).toInt()) }
+    LaunchedEffect(cell, catalog) {
+        val l = location ?: return@LaunchedEffect
+        if (catalog.isEmpty()) return@LaunchedEffect
+        val current = catalog.firstOrNull { it.first == activeGraph }
+        if (current != null && current.second.contains(l.latitude, l.longitude)) {
+            return@LaunchedEffect
+        }
+        val target = GraphCatalog.pick(catalog, l.latitude, l.longitude)
+        if (target == null) {
+            router = null
+            activeGraph = null
+            graphInfo = "Aucune zone hors-ligne pour votre position. Zones disponibles : " +
+                catalog.joinToString { it.first.removeSuffix(GRAPH_SUFFIX) }
+            return@LaunchedEffect
+        }
+        if (target == activeGraph) return@LaunchedEffect
+        try {
+            val t0 = SystemClock.elapsedRealtime()
+            val graph = withContext(Dispatchers.IO) {
+                ctx.assets.open(target).use { RoadGraph.load(it) }
+            }
+            router = Router(graph)
+            activeGraph = target
+            graphInfo = "Zone hors-ligne : ${target.removeSuffix(GRAPH_SUFFIX)} · " +
+                "${graph.nodeCount} jonctions, ${graph.edgeCount} tronçons " +
+                "(chargé en ${SystemClock.elapsedRealtime() - t0} ms)"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            graphInfo = "Graphe routier indisponible : ${e.message}"
+        }
+    }
+
+    // Route and destination layers, added once the style is loaded.
+    LaunchedEffect(style) {
+        val s = style ?: return@LaunchedEffect
+        if (s.getSource(ROUTE_SOURCE) == null) {
+            s.addSource(GeoJsonSource(ROUTE_SOURCE))
+            s.addLayer(
+                LineLayer(ROUTE_LAYER, ROUTE_SOURCE).withProperties(
+                    PropertyFactory.lineColor("#1565C0"),
+                    PropertyFactory.lineWidth(6f),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                )
+            )
+            s.addSource(GeoJsonSource(DEST_SOURCE))
+            s.addLayer(
+                CircleLayer(DEST_LAYER, DEST_SOURCE).withProperties(
+                    PropertyFactory.circleRadius(9f),
+                    PropertyFactory.circleColor("#D32F2F"),
+                    PropertyFactory.circleStrokeColor("#FFFFFF"),
+                    PropertyFactory.circleStrokeWidth(2f),
+                )
+            )
+        }
+    }
+
+    // Tap on the map = choose a destination.
+    LaunchedEffect(map) {
+        map?.addOnMapClickListener { point ->
+            computeRoute(point)
+            true
+        }
+    }
+
     // Location updates. Preferred: Google's fused provider (GPS + Wi-Fi + cell + sensors),
     // the same engine as Google Maps. Fallback without Google Play services:
     // Android's own GPS and network providers, best fix wins (see ADR 0008).
@@ -197,7 +404,7 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
         if (!granted) return@DisposableEffect onDispose { }
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         locationEnabled = lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
 
         val gmsAvailable = GoogleApiAvailability.getInstance()
             .isGooglePlayServicesAvailable(ctx) == ConnectionResult.SUCCESS
@@ -334,7 +541,7 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
                         if (ageS > STALE_AFTER_S) {
                             Text(
                                 "Position ancienne : le signal est perdu. " +
-                                        "Sortez ou approchez-vous d'une fenêtre.",
+                                    "Sortez ou approchez-vous d'une fenêtre.",
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
@@ -353,6 +560,18 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
                             modifier = Modifier.padding(top = 8.dp),
                         ) { Text("Recentrer") }
                     }
+                }
+                Text(graphInfo, style = MaterialTheme.typography.bodySmall)
+                if (destination == null && routeError == null) {
+                    Text("Touchez la carte pour choisir une destination.")
+                }
+                routeInfo?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+                routeError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (destination != null) {
+                    OutlinedButton(
+                        onClick = { clearRoute() },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text("Effacer l'itinéraire") }
                 }
             }
         }
