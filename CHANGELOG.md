@@ -9,6 +9,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Pipeline: OSM road graph builder (Overpass or Geofabrik .pbf), reference A* router, data-quality audit, `fasonav` command.
 - ADR 0009: embedded router on a compact graph (replaces the GraphHopper option of ADR 0003).
 - ADR 0010: hybrid mode, online by default, optional offline download. 
+- Android: offline A* router on the compact graph, tap-to-route, graph chosen by position (Ouagadougou, Pouytenga), parity tests against the Python router.
+- Audit of the Pouytenga sector.
 
 ### Added
 - Project documentation: requirements specification (FR), architecture, roadmap, honest limits.
