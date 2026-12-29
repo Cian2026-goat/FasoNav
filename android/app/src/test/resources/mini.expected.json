@@ -1,0 +1,809 @@
+{
+ "cases": [
+  {
+   "from": 1,
+   "to": 2,
+   "reachable": true,
+   "distance_m": 108.6,
+   "duration_s": 13.031999999999998,
+   "osm_nodes": [
+    1,
+    2
+   ],
+   "geometry": [
+    12.3,
+    -1.5,
+    12.3,
+    -1.499
+   ]
+  },
+  {
+   "from": 1,
+   "to": 4,
+   "reachable": true,
+   "distance_m": 325.9,
+   "duration_s": 39.108,
+   "osm_nodes": [
+    1,
+    2,
+    4
+   ],
+   "geometry": [
+    12.3,
+    -1.5,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497
+   ]
+  },
+  {
+   "from": 1,
+   "to": 5,
+   "reachable": true,
+   "distance_m": 219.8,
+   "duration_s": 21.038399999999996,
+   "osm_nodes": [
+    1,
+    2,
+    5
+   ],
+   "geometry": [
+    12.3,
+    -1.5,
+    12.3,
+    -1.499,
+    12.301,
+    -1.499
+   ]
+  },
+  {
+   "from": 1,
+   "to": 6,
+   "reachable": true,
+   "distance_m": 219.8,
+   "duration_s": 21.038399999999996,
+   "osm_nodes": [
+    1,
+    2,
+    6
+   ],
+   "geometry": [
+    12.3,
+    -1.5,
+    12.3,
+    -1.499,
+    12.299,
+    -1.499
+   ]
+  },
+  {
+   "from": 1,
+   "to": 8,
+   "reachable": true,
+   "distance_m": 548.3,
+   "duration_s": 65.79599999999999,
+   "osm_nodes": [
+    1,
+    2,
+    4,
+    8
+   ],
+   "geometry": [
+    12.3,
+    -1.5,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497,
+    12.299,
+    -1.497,
+    12.298,
+    -1.497
+   ]
+  },
+  {
+   "from": 1,
+   "to": 10,
+   "reachable": false
+  },
+  {
+   "from": 1,
+   "to": 11,
+   "reachable": false
+  },
+  {
+   "from": 2,
+   "to": 1,
+   "reachable": true,
+   "distance_m": 108.6,
+   "duration_s": 13.031999999999998,
+   "osm_nodes": [
+    2,
+    1
+   ],
+   "geometry": [
+    12.3,
+    -1.499,
+    12.3,
+    -1.5
+   ]
+  },
+  {
+   "from": 2,
+   "to": 4,
+   "reachable": true,
+   "distance_m": 217.3,
+   "duration_s": 26.076,
+   "osm_nodes": [
+    2,
+    4
+   ],
+   "geometry": [
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497
+   ]
+  },
+  {
+   "from": 2,
+   "to": 5,
+   "reachable": true,
+   "distance_m": 111.2,
+   "duration_s": 8.0064,
+   "osm_nodes": [
+    2,
+    5
+   ],
+   "geometry": [
+    12.3,
+    -1.499,
+    12.301,
+    -1.499
+   ]
+  },
+  {
+   "from": 2,
+   "to": 6,
+   "reachable": true,
+   "distance_m": 111.2,
+   "duration_s": 8.0064,
+   "osm_nodes": [
+    2,
+    6
+   ],
+   "geometry": [
+    12.3,
+    -1.499,
+    12.299,
+    -1.499
+   ]
+  },
+  {
+   "from": 2,
+   "to": 8,
+   "reachable": true,
+   "distance_m": 439.70000000000005,
+   "duration_s": 52.763999999999996,
+   "osm_nodes": [
+    2,
+    4,
+    8
+   ],
+   "geometry": [
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497,
+    12.299,
+    -1.497,
+    12.298,
+    -1.497
+   ]
+  },
+  {
+   "from": 2,
+   "to": 10,
+   "reachable": false
+  },
+  {
+   "from": 2,
+   "to": 11,
+   "reachable": false
+  },
+  {
+   "from": 4,
+   "to": 1,
+   "reachable": true,
+   "distance_m": 325.9,
+   "duration_s": 39.108,
+   "osm_nodes": [
+    4,
+    2,
+    1
+   ],
+   "geometry": [
+    12.3,
+    -1.497,
+    12.3,
+    -1.498,
+    12.3,
+    -1.499,
+    12.3,
+    -1.5
+   ]
+  },
+  {
+   "from": 4,
+   "to": 2,
+   "reachable": true,
+   "distance_m": 217.3,
+   "duration_s": 26.076,
+   "osm_nodes": [
+    4,
+    2
+   ],
+   "geometry": [
+    12.3,
+    -1.497,
+    12.3,
+    -1.498,
+    12.3,
+    -1.499
+   ]
+  },
+  {
+   "from": 4,
+   "to": 5,
+   "reachable": true,
+   "distance_m": 328.5,
+   "duration_s": 34.0824,
+   "osm_nodes": [
+    4,
+    2,
+    5
+   ],
+   "geometry": [
+    12.3,
+    -1.497,
+    12.3,
+    -1.498,
+    12.3,
+    -1.499,
+    12.301,
+    -1.499
+   ]
+  },
+  {
+   "from": 4,
+   "to": 6,
+   "reachable": true,
+   "distance_m": 328.5,
+   "duration_s": 34.0824,
+   "osm_nodes": [
+    4,
+    2,
+    6
+   ],
+   "geometry": [
+    12.3,
+    -1.497,
+    12.3,
+    -1.498,
+    12.3,
+    -1.499,
+    12.299,
+    -1.499
+   ]
+  },
+  {
+   "from": 4,
+   "to": 8,
+   "reachable": true,
+   "distance_m": 222.4,
+   "duration_s": 26.688,
+   "osm_nodes": [
+    4,
+    8
+   ],
+   "geometry": [
+    12.3,
+    -1.497,
+    12.299,
+    -1.497,
+    12.298,
+    -1.497
+   ]
+  },
+  {
+   "from": 4,
+   "to": 10,
+   "reachable": false
+  },
+  {
+   "from": 4,
+   "to": 11,
+   "reachable": false
+  },
+  {
+   "from": 5,
+   "to": 1,
+   "reachable": true,
+   "distance_m": 219.8,
+   "duration_s": 21.038399999999996,
+   "osm_nodes": [
+    5,
+    2,
+    1
+   ],
+   "geometry": [
+    12.301,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.5
+   ]
+  },
+  {
+   "from": 5,
+   "to": 2,
+   "reachable": true,
+   "distance_m": 111.2,
+   "duration_s": 8.0064,
+   "osm_nodes": [
+    5,
+    2
+   ],
+   "geometry": [
+    12.301,
+    -1.499,
+    12.3,
+    -1.499
+   ]
+  },
+  {
+   "from": 5,
+   "to": 4,
+   "reachable": true,
+   "distance_m": 328.5,
+   "duration_s": 34.0824,
+   "osm_nodes": [
+    5,
+    2,
+    4
+   ],
+   "geometry": [
+    12.301,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497
+   ]
+  },
+  {
+   "from": 5,
+   "to": 6,
+   "reachable": true,
+   "distance_m": 222.4,
+   "duration_s": 16.0128,
+   "osm_nodes": [
+    5,
+    2,
+    6
+   ],
+   "geometry": [
+    12.301,
+    -1.499,
+    12.3,
+    -1.499,
+    12.299,
+    -1.499
+   ]
+  },
+  {
+   "from": 5,
+   "to": 8,
+   "reachable": true,
+   "distance_m": 550.9,
+   "duration_s": 60.770399999999995,
+   "osm_nodes": [
+    5,
+    2,
+    4,
+    8
+   ],
+   "geometry": [
+    12.301,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497,
+    12.299,
+    -1.497,
+    12.298,
+    -1.497
+   ]
+  },
+  {
+   "from": 5,
+   "to": 10,
+   "reachable": false
+  },
+  {
+   "from": 5,
+   "to": 11,
+   "reachable": false
+  },
+  {
+   "from": 6,
+   "to": 1,
+   "reachable": true,
+   "distance_m": 219.8,
+   "duration_s": 21.038399999999996,
+   "osm_nodes": [
+    6,
+    2,
+    1
+   ],
+   "geometry": [
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.5
+   ]
+  },
+  {
+   "from": 6,
+   "to": 2,
+   "reachable": true,
+   "distance_m": 111.2,
+   "duration_s": 8.0064,
+   "osm_nodes": [
+    6,
+    2
+   ],
+   "geometry": [
+    12.299,
+    -1.499,
+    12.3,
+    -1.499
+   ]
+  },
+  {
+   "from": 6,
+   "to": 4,
+   "reachable": true,
+   "distance_m": 328.5,
+   "duration_s": 34.0824,
+   "osm_nodes": [
+    6,
+    2,
+    4
+   ],
+   "geometry": [
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497
+   ]
+  },
+  {
+   "from": 6,
+   "to": 5,
+   "reachable": true,
+   "distance_m": 222.4,
+   "duration_s": 16.0128,
+   "osm_nodes": [
+    6,
+    2,
+    5
+   ],
+   "geometry": [
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.301,
+    -1.499
+   ]
+  },
+  {
+   "from": 6,
+   "to": 8,
+   "reachable": true,
+   "distance_m": 550.9,
+   "duration_s": 60.770399999999995,
+   "osm_nodes": [
+    6,
+    2,
+    4,
+    8
+   ],
+   "geometry": [
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497,
+    12.299,
+    -1.497,
+    12.298,
+    -1.497
+   ]
+  },
+  {
+   "from": 6,
+   "to": 10,
+   "reachable": false
+  },
+  {
+   "from": 6,
+   "to": 11,
+   "reachable": false
+  },
+  {
+   "from": 8,
+   "to": 1,
+   "reachable": true,
+   "distance_m": 548.3,
+   "duration_s": 105.50982857142857,
+   "osm_nodes": [
+    8,
+    6,
+    2,
+    1
+   ],
+   "geometry": [
+    12.298,
+    -1.497,
+    12.298,
+    -1.499,
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.5
+   ]
+  },
+  {
+   "from": 8,
+   "to": 2,
+   "reachable": true,
+   "distance_m": 439.7,
+   "duration_s": 92.47782857142857,
+   "osm_nodes": [
+    8,
+    6,
+    2
+   ],
+   "geometry": [
+    12.298,
+    -1.497,
+    12.298,
+    -1.499,
+    12.299,
+    -1.499,
+    12.3,
+    -1.499
+   ]
+  },
+  {
+   "from": 8,
+   "to": 4,
+   "reachable": true,
+   "distance_m": 657.0,
+   "duration_s": 118.55382857142857,
+   "osm_nodes": [
+    8,
+    6,
+    2,
+    4
+   ],
+   "geometry": [
+    12.298,
+    -1.497,
+    12.298,
+    -1.499,
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.3,
+    -1.498,
+    12.3,
+    -1.497
+   ]
+  },
+  {
+   "from": 8,
+   "to": 5,
+   "reachable": true,
+   "distance_m": 550.9,
+   "duration_s": 100.48422857142857,
+   "osm_nodes": [
+    8,
+    6,
+    2,
+    5
+   ],
+   "geometry": [
+    12.298,
+    -1.497,
+    12.298,
+    -1.499,
+    12.299,
+    -1.499,
+    12.3,
+    -1.499,
+    12.301,
+    -1.499
+   ]
+  },
+  {
+   "from": 8,
+   "to": 6,
+   "reachable": true,
+   "distance_m": 328.5,
+   "duration_s": 84.47142857142858,
+   "osm_nodes": [
+    8,
+    6
+   ],
+   "geometry": [
+    12.298,
+    -1.497,
+    12.298,
+    -1.499,
+    12.299,
+    -1.499
+   ]
+  },
+  {
+   "from": 8,
+   "to": 10,
+   "reachable": false
+  },
+  {
+   "from": 8,
+   "to": 11,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 1,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 2,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 4,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 5,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 6,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 8,
+   "reachable": false
+  },
+  {
+   "from": 10,
+   "to": 11,
+   "reachable": true,
+   "distance_m": 108.6,
+   "duration_s": 13.031999999999998,
+   "osm_nodes": [
+    10,
+    11
+   ],
+   "geometry": [
+    12.31,
+    -1.49,
+    12.31,
+    -1.489
+   ]
+  },
+  {
+   "from": 11,
+   "to": 1,
+   "reachable": false
+  },
+  {
+   "from": 11,
+   "to": 2,
+   "reachable": false
+  },
+  {
+   "from": 11,
+   "to": 4,
+   "reachable": false
+  },
+  {
+   "from": 11,
+   "to": 5,
+   "reachable": false
+  },
+  {
+   "from": 11,
+   "to": 6,
+   "reachable": false
+  },
+  {
+   "from": 11,
+   "to": 8,
+   "reachable": false
+  },
+  {
+   "from": 11,
+   "to": 10,
+   "reachable": true,
+   "distance_m": 108.6,
+   "duration_s": 13.031999999999998,
+   "osm_nodes": [
+    11,
+    10
+   ],
+   "geometry": [
+    12.31,
+    -1.489,
+    12.31,
+    -1.49
+   ]
+  }
+ ],
+ "nearest": [
+  {
+   "lat": 12.3001,
+   "lon": -1.4991,
+   "osm_id": 2
+  },
+  {
+   "lat": 12.2985,
+   "lon": -1.4975,
+   "osm_id": 8
+  },
+  {
+   "lat": 12.31,
+   "lon": -1.4895,
+   "osm_id": 10
+  }
+ ]
+}

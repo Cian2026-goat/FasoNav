@@ -57,6 +57,8 @@ _Filled in as benchmarks are run. See [docs/benchmark](docs/benchmark/README.md)
 | Local route computation time | _TBD (to measure on device)_ |
 | Recalculation after a detour | _TBD_ |
 | Works with zero network | _TBD (route computation tested, map tiles still online)_ |
+| Local route computation time | 4 to 38 ms (Pixel 6 Pro, debug build, 0.06 to 5.67 km, 1,614-junction graph) |
+| Works with zero network | Route computation: yes (tested in airplane mode). Map tiles: cached only |
 
 ## Screenshots
 
