@@ -45,6 +45,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.fasonav.app.routing.GraphBounds
 import com.fasonav.app.routing.GraphCatalog
 import com.fasonav.app.routing.RoadGraph
+import com.fasonav.app.routing.RouteFormat
 import com.fasonav.app.routing.Router
 import com.fasonav.app.ui.theme.FasoNavTheme
 import com.google.android.gms.common.ConnectionResult
@@ -232,18 +233,25 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
             routeError = "Position inconnue : attendez le signal GPS."
             return
         }
-        val from = r.nearestNode(l.latitude, l.longitude)
-        val to = r.nearestNode(dest.latitude, dest.longitude)
+        val from = r.snap(l.latitude, l.longitude)
+        val to = r.snap(dest.latitude, dest.longitude)
+        if (from == null || to == null) {
+            routeError = "Graphe routier vide."
+            return
+        }
         if (from.distanceM > MAX_SNAP_M) {
-            routeError = "Vous êtes hors de la zone couverte (${from.distanceM.toInt()} m du réseau routier)."
+            routeError = "Vous êtes hors de la zone couverte (${from.distanceM.toInt()} m de la route la plus proche)."
             return
         }
         if (to.distanceM > MAX_SNAP_M) {
-            routeError = "Destination hors de la zone couverte (${to.distanceM.toInt()} m du réseau routier)."
+            routeError = "Destination hors de la zone couverte (${to.distanceM.toInt()} m de la route la plus proche)."
             return
         }
+        // Put the destination marker on the road, where the route really ends.
+        s?.getSourceAs<GeoJsonSource>(DEST_SOURCE)
+            ?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(to.lon, to.lat)))
         val t0 = SystemClock.elapsedRealtimeNanos()
-        val result = r.route(from.node, to.node)
+        val result = r.routeBetween(from, to)
         val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1_000_000.0
         if (result == null) {
             routeError = "Aucun itinéraire : ces deux points ne sont pas reliés dans les données."
@@ -269,9 +277,13 @@ fun NavScreen(attachMapView: (MapView) -> Unit) {
                 )
             }
         }
-        routeInfo = "Itinéraire : %.2f km · %.0f min · calculé hors-ligne en %.1f ms".format(
-            Locale.US, result.distanceM / 1000, result.durationS / 60, ms
-        )
+        val notes = ArrayList<String>()
+        if (from.distanceM > 30) notes.add("Départ sur la route à ${from.distanceM.toInt()} m de vous.")
+        if (to.distanceM > 30) notes.add("Arrivée sur la route à ${to.distanceM.toInt()} m du point touché.")
+        routeInfo = "Itinéraire : ${RouteFormat.distance(result.distanceM)} · " +
+            "${RouteFormat.duration(result.durationS)} · calculé hors-ligne en " +
+            "%.1f ms".format(Locale.US, ms) +
+            notes.joinToString(separator = "") { "\n$it" }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(

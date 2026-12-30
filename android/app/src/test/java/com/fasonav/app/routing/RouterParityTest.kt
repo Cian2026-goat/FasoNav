@@ -87,4 +87,49 @@ class RouterParityTest {
             assertEquals((q["osm_id"] as Double).toLong(), graph.osmIds[nearest.node])
         }
     }
+
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun pointToPointRoutesMatchThePythonReferenceRouter() {
+        val points = MiniJson.parse(resource("mini.points.expected.json").reader()) as Map<String, Any?>
+        val cases = points["cases"] as List<Map<String, Any?>>
+        assertTrue(cases.isNotEmpty())
+        for ((index, case) in cases.withIndex()) {
+            val from = case["from"] as List<Double>
+            val to = case["to"] as List<Double>
+            val a = requireNotNull(router.snap(from[0], from[1]))
+            val b = requireNotNull(router.snap(to[0], to[1]))
+            assertSnap("case $index start", case["snap_from"] as Map<String, Any?>, a)
+            assertSnap("case $index end", case["snap_to"] as Map<String, Any?>, b)
+            val result = router.routeBetween(a, b)
+            if (case["reachable"] == false) {
+                assertNull("case $index should be unreachable", result)
+                continue
+            }
+            assertNotNull("case $index should be reachable", result)
+            result!!
+            assertEquals("distance $index", case["distance_m"] as Double, result.distanceM, 1e-6)
+            assertEquals("duration $index", case["duration_s"] as Double, result.durationS, 1e-6)
+            val geometry = case["geometry"] as List<Double>
+            assertEquals("geometry size $index", geometry.size, result.geometry.size)
+            for (i in geometry.indices) {
+                assertTrue("geometry $index[$i]", abs(geometry[i] - result.geometry[i]) < 1e-5)
+            }
+        }
+    }
+
+    private fun assertSnap(label: String, expected: Map<String, Any?>, actual: SnapPoint) {
+        assertEquals("$label edge", (expected["edge"] as Double).toInt(), actual.edge)
+        assertEquals("$label segment", (expected["segment"] as Double).toInt(), actual.segment)
+        assertEquals("$label lat", expected["lat"] as Double, actual.lat, 1e-9)
+        assertEquals("$label lon", expected["lon"] as Double, actual.lon, 1e-9)
+        assertEquals("$label distance", expected["distance_m"] as Double, actual.distanceM, 1e-4)
+        assertEquals("$label fraction", expected["fraction"] as Double, actual.fraction, 1e-9)
+    }
+
+    @Test
+    fun aPointFarFromAnyRoadIsReportedWithItsDistance() {
+        val far = requireNotNull(router.snap(12.35, -1.45))
+        assertTrue("should be several kilometres away", far.distanceM > 1000)
+    }
 }
