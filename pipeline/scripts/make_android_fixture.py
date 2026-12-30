@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import json
+import random
 import sys
 from pathlib import Path
 
@@ -19,6 +20,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # lets us import `
 
 from fasonav_pipeline.osm_graph import Graph, build_graph, parse_osm_xml
 from tests.test_osm_graph import OSM
+
+
+def snap_dict(sp) -> dict:
+    return {"edge": sp.edge, "segment": sp.segment, "lat": sp.lat, "lon": sp.lon,
+            "distance_m": sp.distance_m, "fraction": sp.fraction}
+
+
+def point_cases(g: Graph) -> list[dict]:
+    """Routes between arbitrary coordinates (snapped onto the road), seeded and reproducible."""
+    rng = random.Random(42)
+
+    def rand_point() -> tuple[float, float]:
+        return (round(12.2975 + rng.random() * 0.0045, 6), round(-1.5010 + rng.random() * 0.0060, 6))
+
+    pairs = [(rand_point(), rand_point()) for _ in range(120)]
+    pairs += [  # hand-picked: same edge forward/backward, one-way edge, unreachable island
+        ((12.3000, -1.4988), (12.3000, -1.4978)),
+        ((12.3000, -1.4978), (12.3000, -1.4988)),
+        ((12.2985, -1.4970), (12.2995, -1.4970)),
+        ((12.2995, -1.4970), (12.2985, -1.4970)),
+        ((12.3000, -1.4995), (12.3100, -1.4895)),
+    ]
+    cases = []
+    for a, b in pairs:
+        sa, sb = g.snap(*a), g.snap(*b)
+        r = g.route_points(sa, sb)
+        case = {"from": list(a), "to": list(b), "snap_from": snap_dict(sa),
+                "snap_to": snap_dict(sb), "reachable": r is not None}
+        if r is not None:
+            case.update(distance_m=r.distance_m, duration_s=r.duration_s,
+                        geometry=[round(x, 6) for p in r.geometry for x in p])
+        cases.append(case)
+    return cases
 
 
 def main(out_dir: str) -> None:
@@ -51,6 +85,9 @@ def main(out_dir: str) -> None:
         i = g.nearest_node(lat, lon)
         nearest.append({"lat": lat, "lon": lon, "osm_id": g.osm_ids[i]})
 
+    (out / "mini.points.expected.json").write_text(
+        json.dumps({"cases": point_cases(g)}, indent=1), encoding="utf-8"
+    )
     (out / "mini.expected.json").write_text(
         json.dumps({"cases": cases, "nearest": nearest}, indent=1), encoding="utf-8"
     )

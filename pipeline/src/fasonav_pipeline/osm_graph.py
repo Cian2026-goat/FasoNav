@@ -43,13 +43,14 @@ UNPAVED_SURFACES = frozenset({
 })
 UNPAVED_SPEED_FACTOR = 0.7
 MAX_SPEED_KPH = 110.0  # upper bound used by the A* heuristic
+EARTH_RADIUS_M = 6_371_000.0
 
 FLAG_ONEWAY = 1
 FLAG_MAXSPEED_TAGGED = 2
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    r = 6_371_000.0
+    r = EARTH_RADIUS_M
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1
     dl = math.radians(lon2 - lon1)
@@ -119,6 +120,18 @@ class RouteResult:
     node_path: list[int]
     osm_nodes: list[int]
     geometry: list[tuple[float, float]]
+
+
+@dataclass
+class SnapPoint:
+    """A position projected onto the road network (on an edge, not only on a junction)."""
+
+    edge: int
+    segment: int  # index of the polyline segment the point lies on
+    lat: float
+    lon: float
+    distance_m: float  # how far the requested position was from the road
+    fraction: float  # 0 at the edge's first junction, 1 at its last
 
 
 class Graph:
@@ -191,6 +204,145 @@ class Graph:
                     parent[v] = (u, ei, rev)
                     heapq.heappush(heap, (ng + h(v), ng, v))
         return None
+
+    # -- snapping and point-to-point routing ----------------------------------
+    def _edge_points(self, ei: int) -> list[tuple[float, float]]:
+        e = self.edges[ei]
+        return [self.nodes[e.u], *e.geometry, self.nodes[e.v]]
+
+    def snap(self, lat: float, lon: float) -> SnapPoint | None:
+        """Nearest point on any road (planar approximation around the query point)."""
+        k = EARTH_RADIUS_M * math.pi / 180.0
+        cos_lat = math.cos(math.radians(lat))
+        best: tuple[float, int, int, float] | None = None
+        for ei in range(len(self.edges)):
+            pts = self._edge_points(ei)
+            for i in range(len(pts) - 1):
+                alat, alon = pts[i]
+                blat, blon = pts[i + 1]
+                ax = (alon - lon) * cos_lat * k
+                ay = (alat - lat) * k
+                bx = (blon - lon) * cos_lat * k
+                by = (blat - lat) * k
+                dx, dy = bx - ax, by - ay
+                dd = dx * dx + dy * dy
+                t = 0.0 if dd == 0.0 else min(1.0, max(0.0, -(ax * dx + ay * dy) / dd))
+                cx, cy = ax + t * dx, ay + t * dy
+                d2 = cx * cx + cy * cy
+                if best is None or d2 < best[0]:
+                    best = (d2, ei, i, t)
+        if best is None:
+            return None
+        d2, ei, seg, t = best
+        pts = self._edge_points(ei)
+        lens = [haversine_m(*pts[i], *pts[i + 1]) for i in range(len(pts) - 1)]
+        total = sum(lens)
+        along = sum(lens[:seg]) + t * lens[seg]
+        alat, alon = pts[seg]
+        blat, blon = pts[seg + 1]
+        return SnapPoint(
+            ei, seg, alat + t * (blat - alat), alon + t * (blon - alon),
+            math.sqrt(d2), along / total if total > 0 else 0.0,
+        )
+
+    def route_points(self, src: SnapPoint, dst: SnapPoint) -> RouteResult | None:
+        """Route between two snapped points, splitting their edges where they lie."""
+        e1, e2 = self.edges[src.edge], self.edges[dst.edge]
+        t1, t2 = e1.travel_time_s, e2.travel_time_s
+        pts1, pts2 = self._edge_points(src.edge), self._edge_points(dst.edge)
+        p_src, p_dst = (src.lat, src.lon), (dst.lat, dst.lon)
+
+        # Both points on the same edge: moving along it directly may be the best option.
+        direct: tuple[float, float, list[tuple[float, float]]] | None = None
+        if src.edge == dst.edge:
+            if dst.fraction >= src.fraction:
+                geom = [p_src, *pts1[src.segment + 1 : dst.segment + 1], p_dst]
+                direct = ((dst.fraction - src.fraction) * t1,
+                          (dst.fraction - src.fraction) * e1.length_m, geom)
+            elif not e1.oneway:
+                geom = [p_src, *reversed(pts1[dst.segment + 1 : src.segment + 1]), p_dst]
+                direct = ((src.fraction - dst.fraction) * t1,
+                          (src.fraction - dst.fraction) * e1.length_m, geom)
+
+        # Where we can leave the source edge: node -> (cost, length, geometry up to that node)
+        starts: dict[int, tuple[float, float, list[tuple[float, float]]]] = {}
+
+        def offer(table: dict, node: int, cost: float, length: float, geom: list) -> None:
+            if node not in table or cost < table[node][0]:
+                table[node] = (cost, length, geom)
+
+        offer(starts, e1.v, (1 - src.fraction) * t1, (1 - src.fraction) * e1.length_m,
+              [p_src, *pts1[src.segment + 1 :]])
+        if not e1.oneway:
+            offer(starts, e1.u, src.fraction * t1, src.fraction * e1.length_m,
+                  [p_src, *reversed(pts1[: src.segment + 1])])
+
+        # Where we can join the destination edge: node -> (cost, length, geometry node -> point)
+        ends: dict[int, tuple[float, float, list[tuple[float, float]]]] = {}
+        offer(ends, e2.u, dst.fraction * t2, dst.fraction * e2.length_m,
+              [*pts2[: dst.segment + 1], p_dst])
+        if not e2.oneway:
+            offer(ends, e2.v, (1 - dst.fraction) * t2, (1 - dst.fraction) * e2.length_m,
+                  [*reversed(pts2[dst.segment + 1 :]), p_dst])
+
+        max_ms = MAX_SPEED_KPH / 3.6
+
+        def h(n: int) -> float:
+            la, lo = self.nodes[n]
+            return haversine_m(la, lo, dst.lat, dst.lon) / max_ms
+
+        best = {n: c[0] for n, c in starts.items()}
+        parent: dict[int, tuple[int, int, bool]] = {}
+        heap = [(c[0] + h(n), c[0], n) for n, c in starts.items()]
+        heapq.heapify(heap)
+        closed: set[int] = set()
+        best_total = float("inf")
+        best_end = -1
+        while heap:
+            f, g, u = heapq.heappop(heap)
+            if u in closed:
+                continue
+            if f >= best_total:
+                break
+            closed.add(u)
+            if u in ends and g + ends[u][0] < best_total:
+                best_total, best_end = g + ends[u][0], u
+            for v, ei, rev in self.adjacency[u]:
+                if v in closed:
+                    continue
+                ng = g + self.edges[ei].travel_time_s
+                if ng < best.get(v, float("inf")):
+                    best[v] = ng
+                    parent[v] = (u, ei, rev)
+                    heapq.heappush(heap, (ng + h(v), ng, v))
+
+        if direct is not None and (best_end < 0 or direct[0] <= best_total):
+            return RouteResult(direct[1], direct[0], [], [], direct[2])
+        if best_end < 0:
+            return None
+
+        steps: list[tuple[int, int, bool]] = []
+        n = best_end
+        while n in parent:
+            u, ei, rev = parent[n]
+            steps.append((n, ei, rev))
+            n = u
+        steps.reverse()
+        root = n
+        _, start_len, start_geom = starts[root]
+        _, end_len, end_geom = ends[best_end]
+        geometry = list(start_geom)
+        path = [root]
+        dist = start_len
+        for v, ei, rev in steps:
+            e = self.edges[ei]
+            dist += e.length_m
+            geometry.extend(reversed(e.geometry) if rev else e.geometry)
+            geometry.append(self.nodes[v])
+            path.append(v)
+        geometry.extend(end_geom[1:])
+        dist += end_len
+        return RouteResult(dist, best_total, path, [self.osm_ids[x] for x in path], geometry)
 
     def _build_route(
         self, src: int, dst: int, parent: dict[int, tuple[int, int, bool]], duration: float

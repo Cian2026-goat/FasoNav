@@ -149,3 +149,65 @@ def test_graph_file_is_deterministic(graph, tmp_path):
 )
 def test_parse_maxspeed(value, expected):
     assert parse_maxspeed(value) == expected
+
+
+# ---------------------------------------------------------------------------
+# Snapping to the road and point-to-point routing
+# ---------------------------------------------------------------------------
+
+def test_snap_projects_onto_the_road(graph):
+    # 0.0004 deg north of the middle of edge 2-4 (lat 12.300, lon -1.499 .. -1.497)
+    p = graph.snap(12.3004, -1.4985)
+    assert p is not None
+    assert {graph.osm_ids[graph.edges[p.edge].u], graph.osm_ids[graph.edges[p.edge].v]} == {2, 4}
+    assert p.lat == pytest.approx(12.300, abs=1e-9)
+    assert p.lon == pytest.approx(-1.4985, abs=1e-6)
+    assert 40 < p.distance_m < 50  # 0.0004 deg ~ 44 m
+    assert 0.0 < p.fraction < 1.0
+
+
+def test_snap_at_a_junction_matches_the_node_route(graph):
+    a = graph.snap(12.300, -1.500)       # node 1
+    b = graph.snap(12.298, -1.497)       # node 8
+    via_points = graph.route_points(a, b)
+    via_nodes = graph.route(idx(graph, 1), idx(graph, 8))
+    assert via_points.duration_s == pytest.approx(via_nodes.duration_s, abs=1e-6)
+    assert via_points.distance_m == pytest.approx(via_nodes.distance_m, abs=0.2)
+
+
+def test_route_between_points_in_the_middle_of_edges(graph):
+    a = graph.snap(12.3002, -1.4995)     # on edge 1-2
+    b = graph.snap(12.2995, -1.4970)     # on the one-way 4->8 edge
+    r = graph.route_points(a, b)
+    assert r is not None
+    assert r.osm_nodes == [2, 4]
+    assert r.geometry[0] == (a.lat, a.lon)
+    assert r.geometry[-1] == (b.lat, b.lon)
+    # shorter than the same trip measured between the two junctions only
+    full = graph.route(idx(graph, 1), idx(graph, 8))
+    assert r.distance_m < full.distance_m
+
+
+def test_same_edge_direct_route(graph):
+    a = graph.snap(12.3000, -1.4988)     # both points lie on edge 2-4
+    b = graph.snap(12.3000, -1.4978)
+    assert a.edge == b.edge
+    r = graph.route_points(a, b)
+    assert r.node_path == []
+    assert 100 < r.distance_m < 130      # ~0.001 deg of longitude at 12.3 N is ~109 m
+
+
+def test_one_way_edge_cannot_be_driven_backwards_between_points(graph):
+    a = graph.snap(12.2985, -1.4970)     # lower on the one-way 4->8 edge
+    b = graph.snap(12.2995, -1.4970)     # higher on the same edge
+    r = graph.route_points(a, b)
+    # Going directly against the one-way is forbidden: the route must go around (track + secondary)
+    assert r is not None
+    assert r.node_path != []
+    assert r.duration_s > 60
+
+
+def test_route_points_unreachable_island(graph):
+    a = graph.snap(12.3000, -1.4995)
+    b = graph.snap(12.3100, -1.4895)     # island 10-11
+    assert graph.route_points(a, b) is None

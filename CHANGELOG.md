@@ -11,6 +11,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - ADR 0010: hybrid mode, online by default, optional offline download. 
 - Android: offline A* router on the compact graph, tap-to-route, graph chosen by position (Ouagadougou, Pouytenga), parity tests against the Python router.
 - Audit of the Pouytenga sector.
+- Router: snap start and destination to the nearest point on the road (edge splitting), with Kotlin/Python parity tests.
+- Android: readable short durations and distances.
 
 ### Added
 - Project documentation: requirements specification (FR), architecture, roadmap, honest limits.
